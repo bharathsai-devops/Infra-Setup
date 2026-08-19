@@ -1,12 +1,9 @@
 name: Terraform Infra Deploy
 
 on:
-  workflow_run:
-    workflows: ["CI Pipeline"]
+  repository_dispatch:
     types:
-      - completed
-    branches:
-      - master
+      - ci-success
 
 permissions:
   contents: read
@@ -21,17 +18,18 @@ env:
 
 jobs:
   terraform:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ${{ env.TF_WORKING_DIR }}
 
     steps:
-      - name: Checkout commit validated by CI
+      - name: Log triggering CI run
+        run: |
+          echo "Triggered by ${{ github.event.client_payload.repository }} @ ${{ github.event.client_payload.sha }} (ref ${{ github.event.client_payload.ref }})"
+
+      - name: Checkout infra repo
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
